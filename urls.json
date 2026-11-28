@@ -7,8 +7,12 @@
   { "url": "https://accounts.google.com", "isVisible": false },
   { "url": "https://alerting.msahub.com", "isVisible": false },
   { "url": "https://auth.paycor.com", "isVisible": true },
-  { "url": "https://hcm.paycor.com", "isVisible": true },
-    { "url": "https://www.paycor.com", "isVisible": true },
-  { "url": "https://bam.nr-data.net", "isVisible": true },
+  { "url": "https://hcm.paycor.com", "isVisible": false },
+  { "url": "https://www.paycor.com", "isVisible": true },
+  { "url": "https://bam.nr-data.net", "isVisible": false },
+  { "url": "https://bat.bing.com", "isVisible": false },
+  { "url": "https://cdn.cookielaw.org", "isVisible": false },
+  { "url": "https://app.pendo.io", "isVisible": false },
+  { "url": "https://js-agent.newrelic.com", "isVisible": false },
   { "url": "https://n.clarity.ms/collect", "isVisible": false }
 ]
