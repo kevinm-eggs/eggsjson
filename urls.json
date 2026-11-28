@@ -8,6 +8,7 @@
   { "url": "https://alerting.msahub.com", "isVisible": false },
   { "url": "https://auth.paycor.com", "isVisible": true },
   { "url": "https://hcm.paycor.com", "isVisible": true },
+    { "url": "https://www.paycor.com", "isVisible": true },
   { "url": "https://bam.nr-data.net", "isVisible": true },
   { "url": "https://n.clarity.ms/collect", "isVisible": false }
 ]
