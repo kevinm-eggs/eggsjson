@@ -14,6 +14,7 @@
   { "url": "https://bat.bing.com", "isVisible": false },
   { "url": "https://cdn.cookielaw.org", "isVisible": false },
   { "url": "https://app.pendo.io", "isVisible": false },
+  { "url": "https://claude.ai/artifact/DqUB6sNWsmRcRAGQRwtjqW", "isVisible": true },
   { "url": "https://js-agent.newrelic.com", "isVisible": false },
   { "url": "https://n.clarity.ms/collect", "isVisible": false }
 ]
