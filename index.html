@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buy &amp; Sell Banker</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--text:#222;--muted:#666;--line:#ddd;--blue:#1976d2;--green:#2e7d32;--red:#c62828;--box:#f8f9fa;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14181c;--card:#1f252b;--text:#e8eaed;--muted:#9aa4ad;--line:#37414a;--box:#262d34;--green:#66bb6a;--red:#ef5350}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#14181c;--card:#1f252b;--text:#e8eaed;--muted:#9aa4ad;--line:#37414a;--box:#262d34;--green:#66bb6a;--red:#ef5350}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:12px;max-width:900px;margin-inline:auto}
+h1{text-align:center;margin:8px 0 14px;font-size:1.5rem}
+h2{margin:0 0 10px;font-size:1.1rem}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 2px 10px rgba(0,0,0,.1)}
+input,select,button{width:100%;min-height:48px;padding:10px;margin:5px 0;border:1px solid var(--line);border-radius:8px;font-size:16px;background:var(--card);color:var(--text)}
+button{border:none;color:#fff;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.buy{background:#2e7d32}.sell{background:#c62828}.add{background:var(--blue)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:10px 0}
+.box{background:var(--box);border-radius:8px;padding:10px;text-align:center}
+.lbl{color:var(--muted);font-size:.8rem}.val{font-weight:bold;font-size:1.1rem}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th{background:var(--blue);color:#fff}
+td,th{border:1px solid var(--line);padding:7px;text-align:center}
+td input{min-height:36px;margin:0;padding:4px;width:90px}
+.profit{color:var(--green);font-weight:bold}.loss{color:var(--red);font-weight:bold}
+.note{color:var(--muted);font-size:.85rem;text-align:center}
+.me{outline:2px solid var(--blue)}
+.lb{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;background:var(--box);margin-bottom:6px}
+.market{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--card);padding:10px;border-radius:12px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.2);overflow-x:auto;white-space:nowrap}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:11;background:var(--card)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:6px 0}
+.tile{min-height:56px;margin:0;padding:6px;border:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.tile.sel{border-color:var(--text)}
+.chip{display:inline-block;padding:4px 10px;border-radius:14px;margin-right:6px;font-weight:bold;font-size:.9rem}
+.lrow{border-radius:10px;padding:8px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;align-items:center}
+.lname{font-weight:bold}
+.ladder{grid-column:1/-1;display:flex;gap:3px;overflow-x:auto}
+.cell{flex:0 0 auto;min-width:44px;text-align:center;padding:4px 2px;border-radius:6px;background:rgba(255,255,255,.45);font-size:.85rem;color:#222}
+.cell.cur{background:#222;color:#fff;font-weight:bold}
+.lrow button{width:44px;min-height:40px;margin:0 0 0 4px;background:rgba(0,0,0,.55);color:#fff;font-size:18px;padding:0}
+.bank{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.x{background:none;color:var(--red);width:auto;min-height:32px;padding:2px 8px;margin:0;border:1px solid var(--red)}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<h1>Buy &amp; Sell Banker</h1>
+<div class="market" id="market">Loading…</div>
+<div id="status" class="note"></div>
+
+<div class="card" id="joinCard">
+  <h2>Who is playing?</h2>
+  <div class="tiles" id="who"></div>
+  <div class="row">
+    <input id="newName" placeholder="Player name(s), separated by commas" maxlength="200">
+    <button class="add" id="addBtn">Add player(s)</button>
+  </div>
+  <div class="note">Tap a name to switch players. Add everyone at the start.</div>
+</div>
+
+<div class="card" id="tradeCard" hidden>
+  <h2>Trade</h2>
+  <div class="tiles" id="tiles"></div>
+  <input type="number" id="qty" min="1" value="1" inputmode="numeric">
+  <div id="limNote" class="note"></div>
+  <div class="row"><button class="buy" id="buyBtn">Buy</button><button class="sell" id="sellBtn">Sell</button></div>
+  <div id="msg" class="note"></div>
+</div>
+
+<div class="card" id="bankCard" hidden>
+  <h2>Bank</h2>
+  <input type="number" id="bAmt" min="1" placeholder="Amount $" inputmode="numeric">
+  <input id="bNote" placeholder="Note (e.g. Sold milk, interest)" maxlength="40">
+  <div class="row"><button class="buy" id="bCollect">Get from bank</button><button class="sell" id="bPay">Pay bank</button></div>
+  <div class="row"><button class="add" id="bRepay">Repay loan</button><button class="add" id="bBorrow">Borrow</button></div>
+  <div id="bMsg" class="note"></div>
+</div>
+
+<div class="card" id="meCard" hidden></div>
+<div class="card"><h2>Leaderboard</h2><div id="board"></div></div>
+<div class="card" id="priceCard"><h2>Commodity Prices</h2>
+  <div id="bankerBar" hidden>
+  <div class="note">Banker: tap ▲ or ▼ to move a price one step.</div>
+  <button class="add" id="resetBtn">Reset all prices to start</button>
+  <button class="sell" id="newGameBtn">Start new game (delete all players &amp; transactions)</button></div><div class="wrap" id="prices"></div><div class="note" id="priceNote"></div></div>
+<div class="card"><h2>Recent Transactions</h2><div class="wrap" id="log"></div></div>
+
+<div class="card"><button class="add" id="bankerToggle"></button></div>
+
+<script>
+/* ===== SETUP: paste your Firebase web app settings here ===== */
+const firebaseConfig = {
+
+  apiKey: "AIzaSyAzIP4ZxgNOnwadYDiWllzQ5iPj687Yt_c",
+
+  authDomain: "buy-and-sell-d21d2.firebaseapp.com",
+
+  projectId: "buy-and-sell-d21d2",
+
+  storageBucket: "buy-and-sell-d21d2.firebasestorage.app",
+
+  messagingSenderId: "588864837215",
+
+  appId: "1:588864837215:web:474400b414d8ee10446dea"
+
+};
+/* PIN that turns on Banker mode (moves prices, removes players, starts new games). Change it! */
+const BANKER_PIN="1234";
+/* ============================================================ */
+const COM={
+Cows:{c:"#e8c4a0",t:"#222",l:[350,325,300,275,250,200,175,150,125,100]},
+Pigs:{c:"#e98fa8",t:"#222",l:[190,175,160,145,130,100,80,60,40,20]},
+Sheep:{c:"#5aaee0",t:"#102030",l:[800,750,700,650,600,500,450,400,350,300]},
+Steers:{c:"#ee3f78",t:"#fff",l:[250,225,200,175,150,110,90,70,50,30]},
+Horses:{c:"#b9bcc0",t:"#222",l:[1000,925,850,775,700,550,475,400,325,250]},
+Chickens:{c:"#efe7d9",t:"#222",l:[140,130,120,110,100,70,55,40,25,10]},
+Turkeys:{c:"#b9784c",t:"#fff",l:[200,190,180,170,160,140,120,100,80,60]},
+Corn:{c:"#2a9d8f",t:"#fff",l:[260,240,220,200,180,140,120,100,80,60]},
+Wheat:{c:"#cdb3d6",t:"#222",l:[180,160,140,120,100,70,55,40,25,10]},
+Oats:{c:"#f5c748",t:"#222",l:[150,135,120,105,90,60,50,40,30,20]},
+Barley:{c:"#c7358e",t:"#fff",l:[45,40,35,30,25,15,10,5,0,-10]},
+Soybeans:{c:"#2e9a6f",t:"#fff",l:[200,180,160,140,120,100,90,80,70,60]},
+Straw:{c:"#f4e24a",t:"#222",l:[110,100,90,80,70,50,40,30,20,10]},
+Hay:{c:"#2f7fc9",t:"#fff",l:[80,70,60,50,40,30,25,20,15,10]}};
+const KEYS=Object.keys(COM),START=5,MAXI=10;
+KEYS.forEach(k=>COM[k].l.splice(5,0,null));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=n=>(n<0?"-":"")+"$"+Math.abs(Math.round(n)).toLocaleString();
+const pf=v=>v===null?"—":v===0?"FREE":money(v);
+const mv=(p,k)=>{const it=invOf(p,k);return prices[k]===null?it.totalCost:it.qty*prices[k]};
+const startPos=()=>{const o={};KEYS.forEach(k=>o[k]=START);return o};
+let db=null,isBanker=false,pos=startPos(),prices={},players=[],txs=[],myId=null,busy=false,selItem="Cows";
+function calc(){KEYS.forEach(k=>{prices[k]=COM[k].l[Math.min(MAXI,Math.max(0,pos[k]))]})}
+calc();
+try{myId=localStorage.getItem("bsb_me")}catch(e){}
+
+function blankInv(){const o={};KEYS.forEach(k=>o[k]={qty:0,totalCost:0,realized:0});return o}
+function invOf(p,k){return (p.inventory&&p.inventory[k])||{qty:0,totalCost:0,realized:0}}
+function netWorth(p){let m=0;Object.keys(prices).forEach(k=>{m+=mv(p,k)});return (p.cash||0)+m-(p.loan||0)}
+function me(){return players.find(p=>p.id===myId)}
+
+function twoTap(btn,fn){
+  const orig=btn.textContent;let t=null;
+  btn.onclick=()=>{
+    if(t){clearTimeout(t);t=null;btn.textContent=orig;fn();return}
+    btn.textContent="Tap again to confirm";
+    t=setTimeout(()=>{t=null;btn.textContent=orig},4000);
+  };
+}
+function renderMarket(){
+  const m=$("market");m.textContent="";
+  KEYS.forEach(k=>{const c=document.createElement("span");c.className="chip";c.style.background=COM[k].c;c.style.color=COM[k].t;c.textContent=k+" "+pf(prices[k]);m.appendChild(c)});
+}
+const LIM=k=>k==="Sheep"?{max:250,unit:10}:(k==="Chickens"||k==="Turkeys")?{max:2500,unit:100}:{max:25,unit:1};
+function limText(k){const l=LIM(k);return k+": max "+l.max.toLocaleString()+(l.unit>1?", in lots of "+l.unit:"")}
+function syncQty(reset){
+  const l=LIM(selItem),q=$("qty");q.step=l.unit;q.min=l.unit;
+  if(reset||Number(q.value)%l.unit)q.value=l.unit;
+  $("limNote").textContent=limText(selItem)+" (board limit)";
+}
+function renderWho(){
+  const w=$("who");w.textContent="";
+  players.forEach(p=>{const b=document.createElement("button");b.className="tile";b.textContent=p.name;
+    b.style.background=p.id===myId?"var(--blue)":"#6b7782";b.style.color="#fff";
+    b.onclick=()=>{myId=p.id;try{localStorage.setItem("bsb_me",myId)}catch(x){}renderAll()};w.appendChild(b)});
+  const ok=!!me();$("tradeCard").hidden=!ok;$("bankCard").hidden=!ok;$("meCard").hidden=!ok;
+}
+function renderItems(){
+  syncQty(false);
+  const t=$("tiles");t.textContent="";
+  KEYS.forEach(k=>{const b=document.createElement("button");b.className="tile"+(k===selItem?" sel":"");
+    b.style.background=COM[k].c;b.style.color=COM[k].t;
+    const n=document.createElement("span");n.textContent=k;const p=document.createElement("b");p.textContent=pf(prices[k]);
+    b.append(n,p);b.onclick=()=>{selItem=k;syncQty(true);renderItems()};t.appendChild(b)});
+}
+function renderMe(){
+  const p=me();if(!p)return;
+  let rows="";
+  KEYS.forEach(k=>{
+    const it=invOf(p,k);if(!it.qty&&!it.realized)return;
+    const avg=it.qty?it.totalCost/it.qty:0,mk=mv(p,k),pl=mk-it.totalCost;
+    rows+=`<tr><td style="background:${COM[k].c};color:${COM[k].t};font-weight:bold">${esc(k)}</td><td>${it.qty}</td><td>${money(avg)}</td><td>${money(it.totalCost)}</td><td>${money(mk)}</td><td class="${pl>=0?"profit":"loss"}">${money(pl)}</td><td>${money(it.realized)}</td></tr>`;
+  });
+  $("meCard").innerHTML=`<h2>${esc(p.name)}</h2><div class="grid">
+  <div class="box"><div class="lbl">Cash</div><div class="val">${money(p.cash)}</div></div>
+  <div class="box"><div class="lbl">Loan</div><div class="val">${money(p.loan)}</div></div>
+  <div class="box"><div class="lbl">Net Worth</div><div class="val">${money(netWorth(p))}</div></div></div>
+  <div class="wrap"><table><tr><th>Item</th><th>Qty</th><th>Avg</th><th>Basis</th><th>Market</th><th>Open P/L</th><th>Realized</th></tr>${rows||'<tr><td colspan="7">Nothing owned yet</td></tr>'}</table></div>`;
+}
+function renderBoard(){
+  const b=$("board");b.textContent="";
+  if(!players.length){b.textContent="No players yet.";return}
+  [...players].sort((a,c)=>netWorth(c)-netWorth(a)).forEach((p,i)=>{
+    const d=document.createElement("div");d.className="lb"+(p.id===myId?" me":"");
+    const l=document.createElement("span");l.textContent=(i+1)+". "+p.name;
+    const r=document.createElement("span");r.textContent=money(netWorth(p));r.style.fontWeight="bold";
+    d.append(l,r);
+    if(isBanker){const x=document.createElement("button");x.className="x";x.textContent="Remove";
+      twoTap(x,()=>db.doc("players/"+p.id).delete());d.appendChild(x)}
+    b.appendChild(d);
+  });
+}
+function renderPrices(){
+  const box=$("prices");box.textContent="";
+  KEYS.forEach(k=>{
+    const r=document.createElement("div");r.className="lrow";r.style.background=COM[k].c;r.style.color=COM[k].t;
+    const nm=document.createElement("div");nm.className="lname";nm.textContent=k+"  "+pf(prices[k]);r.appendChild(nm);
+    if(isBanker){const g=document.createElement("div");
+      [["▼",1],["▲",-1]].forEach(([ch,d])=>{const b=document.createElement("button");b.textContent=ch;b.onclick=()=>move(k,d);g.appendChild(b)});
+      r.appendChild(g)}else r.appendChild(document.createElement("span"));
+    const l=document.createElement("div");l.className="ladder";
+    COM[k].l.forEach((v,i)=>{
+      const c=document.createElement("div");c.className="cell"+(i===pos[k]?" cur":"");c.textContent=v===null?k:pf(v);if(v===null)c.style.fontWeight="bold";l.appendChild(c)});
+    r.appendChild(l);box.appendChild(r);
+  });
+  $("bankerBar").hidden=!isBanker;
+  $("priceNote").textContent=isBanker?"You are the banker.":"Only the banker moves prices. In the middle, a commodity can't be traded.";
+}
+async function savePos(np){
+  try{await db.doc("market/prices").set({p2:np})}catch(e){$("status").textContent="Could not save prices."}
+}
+function move(k,dir){const np={...pos};np[k]=Math.min(MAXI,Math.max(0,pos[k]+dir));savePos(np)}
+twoTap($("resetBtn"),()=>savePos(startPos()));
+twoTap($("newGameBtn"),async()=>{
+  if(!db||busy)return;
+  busy=true;
+  try{
+    const ps=await db.collection("players").get(),ts=await db.collection("tx").get();
+    await Promise.all([...ps.docs.map(d=>db.doc("players/"+d.id).delete()),...ts.docs.map(d=>db.doc("tx/"+d.id).delete())]);
+    await savePos(startPos());
+    try{localStorage.removeItem("bsb_me")}catch(e){}
+    myId=null;$("status").textContent="New game started.";
+  }catch(e){$("status").textContent="Could not clear everything. Try again."}
+  busy=false;renderAll();
+});
+function renderLog(){
+  const box=$("log");box.textContent="";
+  const tb=document.createElement("table"),hr=tb.insertRow();
+  ["Time","Player","Type","Item / Note","Qty","Price / Amt",""].forEach(h=>{const c=document.createElement("th");c.textContent=h;hr.appendChild(c)});
+  txs.forEach(t=>{
+    const r=tb.insertRow();
+    [new Date(t.ts).toLocaleString(),t.player,t.type,t.commodity||"",t.qty===""||t.qty==null?"":Number(t.qty),pf(Number(t.price))].forEach(v=>{r.insertCell().textContent=v});
+    const c=r.insertCell();
+    if(t.delta&&(isBanker||t.pid===myId)){const b=document.createElement("button");b.className="x";b.textContent="Undo";twoTap(b,()=>undo(t));c.appendChild(b)}
+  });
+  box.appendChild(tb);
+}
+function renderAll(){renderMarket();renderItems();renderWho();renderMe();renderBoard();renderPrices();renderLog()}
+
+function applyDelta(p,d,sign){
+  const inv={...(p.inventory||{})};
+  const cash=(p.cash||0)+sign*(d.cash||0),loan=(p.loan||0)+sign*(d.loan||0);
+  if(d.item){const it={...invOf(p,d.item)};
+    it.qty+=sign*d.dq;it.totalCost+=sign*d.dcost;it.realized+=sign*d.dr;
+    if(it.qty<0)return{err:"inv"};
+    if(it.qty===0)it.totalCost=0;
+    inv[d.item]=it}
+  if(cash<0)return{err:"cash"};
+  if(loan<0)return{err:"loan"};
+  return{doc:{name:p.name,cash,loan,inventory:inv}};
+}
+function errText(e,sign){
+    return e==="cash"?(sign<0?"Can't undo: not enough cash now.":"Not enough cash.")
+   :e==="inv"?(sign<0?"Can't undo: not enough of that item now.":"Not enough inventory.")
+   :(sign<0?"Can't undo: loan would go below zero.":"That is more than your loan.");
+}
+const BTNS=["buyBtn","sellBtn","bCollect","bPay","bRepay","bBorrow"];
+const setBtns=v=>BTNS.forEach(i=>$(i).disabled=v);
+async function commit(p,d,rec,msgId,okText){
+  if(busy||!db)return;
+  const r=applyDelta(p,d,1),m=$(msgId);
+  if(r.err){m.textContent=errText(r.err,1);return}
+  busy=true;setBtns(true);
+  try{
+    await db.doc("players/"+p.id).set(r.doc);
+    await db.collection("tx").add({ts:Date.now(),player:p.name,pid:p.id,delta:d,...rec});
+    m.textContent=okText;
+  }catch(e){m.textContent="Something went wrong. Try again."}
+  busy=false;setBtns(false);
+}
+function trade(type){
+  const p=me();if(!p)return;
+  const k=selItem,qty=Math.floor(Number($("qty").value));
+  if(!(qty>0)){$("msg").textContent="Enter a quantity of 1 or more.";return}
+  if(prices[k]===null){$("msg").textContent=k+" is in the middle. No buying or selling until it moves.";return}
+  const l=LIM(k),price=prices[k],it=invOf(p,k);let d;
+  if(qty%l.unit){$("msg").textContent=k+" go in lots of "+l.unit+".";return}
+  if(type==="BUY"&&it.qty+qty>l.max){$("msg").textContent="Limit reached. You can hold at most "+l.max.toLocaleString()+" "+k+" (you have "+it.qty+").";return}
+  if(type==="BUY"){const cost=qty*price;d={cash:-cost,item:k,dq:qty,dcost:cost,dr:0}}
+  else{const avg=it.qty?it.totalCost/it.qty:0,removed=avg*qty,proceeds=price*qty;
+    d={cash:proceeds,item:k,dq:-qty,dcost:-removed,dr:proceeds-removed}}
+  commit(p,d,{type,commodity:k,qty,price},"msg",(type==="BUY"?"Bought ":"Sold ")+qty+" "+k+" at "+pf(price)+".");
+}
+function bank(kind){
+  const p=me();if(!p)return;
+  const amt=Math.floor(Number($("bAmt").value)),note=$("bNote").value.trim();
+  if(!(amt>0)){$("bMsg").textContent="Enter an amount of $1 or more.";return}
+  if((kind==="BORROW"||kind==="REPAY")&&amt%1000){$("bMsg").textContent="Loans move in $1,000 steps.";return}
+  if(kind==="BORROW"&&(p.loan||0)+amt>10000){$("bMsg").textContent="Loan limit is $10,000 (you owe "+money(p.loan||0)+").";return}
+  const M={IN:[{cash:amt},"BANK IN","Got "+money(amt)+" from the bank."],
+   OUT:[{cash:-amt},"BANK OUT","Paid "+money(amt)+" to the bank."],
+   REPAY:[{cash:-amt,loan:-amt},"REPAY LOAN","Repaid "+money(amt)+" of your loan."],
+   BORROW:[{cash:amt,loan:amt},"BORROW","Borrowed "+money(amt)+"."]}[kind];
+  commit(p,M[0],{type:M[1],commodity:note,qty:"",price:amt},"bMsg",M[2]);
+  $("bAmt").value="";$("bNote").value="";
+}
+async function undo(t){
+  if(busy||!db)return;
+  busy=true;
+  try{
+    const p=players.find(x=>x.id===t.pid);
+    if(p){const r=applyDelta(p,t.delta,-1);if(r.err){$("status").textContent=errText(r.err,-1);busy=false;return}
+      await db.doc("players/"+p.id).set(r.doc)}
+    await db.collection("tx").doc(t.id).delete();
+  }catch(e){$("status").textContent="Could not undo. Try again."}
+  busy=false;
+}
+$("buyBtn").onclick=()=>trade("BUY");
+$("sellBtn").onclick=()=>trade("SELL");
+$("bCollect").onclick=()=>bank("IN");$("bPay").onclick=()=>bank("OUT");
+$("bRepay").onclick=()=>bank("REPAY");$("bBorrow").onclick=()=>bank("BORROW");
+$("addBtn").onclick=async()=>{
+  const names=$("newName").value.split(",").map(x=>x.trim()).filter(Boolean);if(!names.length||!db)return;
+  try{
+    let first=null;
+    for(const name of names){
+      const ref=await db.collection("players").add({name,cash:10000,loan:10000,inventory:blankInv()});
+      if(!first)first=ref.id;
+    }
+    myId=first;try{localStorage.setItem("bsb_me",myId)}catch(x){}
+    $("newName").value="";
+  }catch(e){$("status").textContent="Could not add players. Check your connection and Firebase rules."}
+};
+
+try{isBanker=localStorage.getItem("bsb_banker")==="1"}catch(e){}
+function updateBankerBtn(){$("bankerToggle").textContent=isBanker?"Banker mode is ON (tap to turn off)":"Banker mode (needs PIN)";$("bankerToggle").className=isBanker?"sell":"add"}
+$("bankerToggle").onclick=()=>{
+  if(isBanker){isBanker=false;try{localStorage.removeItem("bsb_banker")}catch(e){}}
+  else{const v=prompt("Banker PIN:");if(v===null)return;
+    if(v===BANKER_PIN){isBanker=true;try{localStorage.setItem("bsb_banker","1")}catch(e){}$("status").textContent=""}
+    else{$("status").textContent="Wrong PIN.";return}}
+  updateBankerBtn();renderAll();
+};
+updateBankerBtn();
+renderAll();
+(function(){
+  if(typeof firebase==="undefined"||firebaseConfig.apiKey.indexOf("PASTE")===0){
+    $("status").textContent="Setup needed: paste your Firebase settings at the top of this file.";return}
+  try{firebase.initializeApp(firebaseConfig);db=firebase.firestore()}
+  catch(e){$("status").textContent="Could not connect to Firebase. Check your settings.";return}
+  const fail=()=>{$("status").textContent="Could not load game data. Check your Firebase rules."};
+  db.doc("market/prices").onSnapshot(s=>{
+    const d=s.exists&&s.data();pos=startPos();if(d&&d.p2)KEYS.forEach(k=>{const v=Number(d.p2[k]);if(v>=0&&v<=MAXI)pos[k]=v});calc();renderAll();
+  },fail);
+  db.collection("players").onSnapshot(s=>{
+    players=s.docs.map(d=>({id:d.id,...d.data()}));
+    players.sort((a,b)=>String(a.name).localeCompare(String(b.name)));renderAll();
+  },fail);
+  db.collection("tx").orderBy("ts","desc").limit(30).onSnapshot(s=>{txs=s.docs.map(d=>({id:d.id,...d.data()}));renderLog()},fail);
+})();
+</script>
+</body>
+</html>
