@@ -1,5 +1,6 @@
 [
   { "url": "https://weaverland.us", "isVisible": true },
+  { "url": "http://localhost:8080", "isVisible": true },
   { "url": "https://time.paycor.com/Kiosk/136737", "isVisible": true },
   { "url": "https://martinseggs.com/", "isVisible": true },
   { "url": "http://192.168.1.1", "isVisible": true },
@@ -15,6 +16,5 @@
   { "url": "https://cdn.cookielaw.org", "isVisible": false },
   { "url": "https://app.pendo.io", "isVisible": false },
   { "url": "https://kevinm-eggs.github.io/eggsjson/", "isVisible": true },
-  { "url": "http://localhost:8080", "isVisible": true },
   { "url": "https://n.clarity.ms/collect", "isVisible": false }
 ]
