@@ -16,6 +16,6 @@
   { "url": "https://cdn.cookielaw.org", "isVisible": false },
   { "url": "https://app.pendo.io", "isVisible": false },
   { "url": "https://kevinm-eggs.github.io/eggsjson/", "isVisible": true },
-   { "url": "http://martinseggs.hopto.org:885/", "isVisible": false },
+   { "url": "http://martinseggs.hopto.org:885/", "isVisible": true },
   { "url": "https://n.clarity.ms/collect", "isVisible": false }
 ]
